@@ -58,6 +58,9 @@ const InventoryForm = () => {
             return;
         }
 
+        // Garante que a base também não tenha ponto
+        const baseLimpa = String(catCode).replace(/\./g, '').trim();
+
         try {
             // Buscar todos os itens desta categoria para calcular o próximo código sem ponto (.)
             const { data, error } = await supabase
@@ -72,10 +75,10 @@ const InventoryForm = () => {
 
                 data.forEach(item => {
                     if (!item.codigo_completo) return;
-                    // Remove qualquer ponto que possa existir
-                    const cleanCode = item.codigo_completo.replace(/\./g, '');
-                    const suffixStr = cleanCode.startsWith(catCode) 
-                        ? cleanCode.slice(catCode.length) 
+                    // Remove qualquer ponto que possa existir (legado "99999.999" -> "99999999")
+                    const cleanCode = String(item.codigo_completo).replace(/\./g, '');
+                    const suffixStr = cleanCode.startsWith(baseLimpa) 
+                        ? cleanCode.slice(baseLimpa.length) 
                         : cleanCode;
                     
                     const num = parseInt(suffixStr, 10);
@@ -91,19 +94,22 @@ const InventoryForm = () => {
 
                 if (maxSuffix > 0) {
                     const nextNum = maxSuffix + 1;
-                    nextCode = `${catCode}${nextNum.toString().padStart(padLength, '0')}`;
+                    nextCode = `${baseLimpa}${nextNum.toString().padStart(padLength, '0')}`;
                 } else {
-                    nextCode = `${catCode}001`;
+                    nextCode = `${baseLimpa}001`;
                 }
             } else {
                 // Primeiro item da categoria (ex: 2300001)
-                nextCode = `${catCode}001`;
+                nextCode = `${baseLimpa}001`;
             }
 
-            setItemForm(prev => ({ ...prev, codigo_base: catCode, codigo_completo: nextCode }));
+            // Garantia final: nunca gravar com ponto
+            nextCode = String(nextCode).replace(/\./g, '');
+
+            setItemForm(prev => ({ ...prev, codigo_base: baseLimpa, codigo_completo: nextCode }));
         } catch (err) {
             console.error('Erro ao gerar código do item:', err);
-            setItemForm(prev => ({ ...prev, codigo_base: catCode }));
+            setItemForm(prev => ({ ...prev, codigo_base: baseLimpa }));
         }
     };
 
@@ -168,15 +174,32 @@ const InventoryForm = () => {
             return;
         }
 
+        // Sempre gravar codigo_completo sem "." (ponto): ex. "99999.999" -> "99999999"
+        const codigoOriginal = String(itemForm.codigo_completo || '');
+        const codigoLimpo = codigoOriginal.replace(/\./g, '').trim();
+
+        if (!codigoLimpo) {
+            showToast('Código inválido após remover formatação.', 'error');
+            return;
+        }
+
         setLoading(true);
         try {
+            const payload = { ...itemForm, codigo_completo: codigoLimpo };
             const { error } = await supabase
                 .from('itens')
-                .upsert([itemForm], { onConflict: 'codigo_completo' });
+                .upsert([payload], { onConflict: 'codigo_completo' });
             
             if (error) throw error;
+
+            // Se o registro original tinha ponto, remove o antigo para não duplicar
+            if (codigoLimpo !== codigoOriginal) {
+                await supabase.from('itens').delete().eq('codigo_completo', codigoOriginal);
+                setItemForm(prev => ({ ...prev, codigo_completo: codigoLimpo }));
+            }
+
             showToast('Produto salva com sucesso!');
-            await registerLog({ usuario_email: user?.email || '', acao: itemIndex >= 0 ? 'Alteração' : 'Inclusão', modulo: 'Inventário - Itens', detalhes: `Item ${itemForm.codigo_completo} - ${itemForm.nome}` });
+            await registerLog({ usuario_email: user?.email || '', acao: itemIndex >= 0 ? 'Alteração' : 'Inclusão', modulo: 'Inventário - Itens', detalhes: `Item ${codigoLimpo} - ${itemForm.nome}` });
             fetchItems();
         } catch (err) {
             showToast('Erro ao salvar produto: ' + err.message, 'error');

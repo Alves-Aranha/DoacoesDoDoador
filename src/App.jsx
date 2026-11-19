@@ -38,6 +38,7 @@ import RelatorioCanceladas from './components/RelatorioCanceladas.jsx';
 import RelatorioComunicacaoInterna from './components/RelatorioComunicacaoInterna';
 import ConsultaDoacoes from './components/ConsultaDoacoes';
 import ConsultaDoadorNome from './components/ConsultaDoadorNome';
+import ConsultaEndereco from './components/ConsultaEndereco';
 import ComunicacaoInternaModal from './components/ComunicacaoInternaModal';
 import Notepad from './components/Notepad';
 import ReportDonationTonerForm from './components/ReportDonationTonerForm';
@@ -58,6 +59,7 @@ function App() {
   });
   const [currentView, setCurrentView] = useState('dashboard');
   const [selectedDonor, setSelectedDonor] = useState(null);
+  const [donorCodeToLoad, setDonorCodeToLoad] = useState(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(localStorage.getItem('sidebarCollapsed') === 'true');
   const [showNotepad, setShowNotepad] = useState(localStorage.getItem('showNotepad') === 'true');
   const homeAnchor = 'dashboard';
@@ -188,6 +190,8 @@ function App() {
         return <ConsultaDoacoes />;
       case 'consulta_doador_nome':
         return <ConsultaDoadorNome />;
+      case 'consulta_endereco':
+        return <ConsultaEndereco onSelectDonor={(codigo) => { setDonorCodeToLoad(codigo); setCurrentView('donor_form'); }} />;
       case 'ficha_doacao_toner':
         return <ReportDonationTonerForm />;
       case 'ficha_doacoes_nova':
@@ -244,6 +248,7 @@ function App() {
       case 'ficha_avaliacao': return 'Ficha de Avaliação';
       case 'consulta': return 'Consulta de Doações';
       case 'consulta_doador_nome': return 'Consulta Doador Nome';
+      case 'consulta_endereco': return 'Consulta por Endereço';
       case 'change_password': return 'Alterar Senha';
       default: return 'Doações BM';
     }
@@ -379,6 +384,7 @@ function App() {
           {/* Telas Persistentes (Mantêm o estado ao alternar) */}
           <div style={{ display: currentView === 'donor_form' ? 'block' : 'none' }}>
             <DonorForm
+              initialCode={donorCodeToLoad}
               onNavigateToDoacoes={(donor) => {
                 setSelectedDonor(donor);
                 setCurrentView('donation_form');

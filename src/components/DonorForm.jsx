@@ -25,7 +25,7 @@ const initialFormState = {
 };
 
 
-const DonorForm = ({ onNavigateToDoacoes, onNavigateToAlterarDoacoes }) => {
+const DonorForm = ({ onNavigateToDoacoes, onNavigateToAlterarDoacoes, initialCode }) => {
     const { user, perfil, isTransportes } = useAuth();
     const canEdit = !isTransportes;
 
@@ -198,9 +198,18 @@ const DonorForm = ({ onNavigateToDoacoes, onNavigateToAlterarDoacoes }) => {
         }
     }, [showToast, formatDonorData, loadDonorByCode]);
 
+    const lastLoadedCodeRef = useRef(null);
+
     useEffect(() => {
-        fetchDonor(0);
-    }, [fetchDonor]);
+        if (initialCode) {
+            if (String(initialCode) !== String(lastLoadedCodeRef.current)) {
+                lastLoadedCodeRef.current = initialCode;
+                loadDonorByCode(initialCode, true);
+            }
+        } else if (lastLoadedCodeRef.current === null) {
+            fetchDonor(0);
+        }
+    }, [initialCode, loadDonorByCode, fetchDonor]);
 
     // Persistência de rascunho
     useEffect(() => {

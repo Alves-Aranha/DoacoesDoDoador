@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BarChart2, Users, Heart, Package, FileText, ClipboardCheck, Map, TrendingUp, HelpCircle, Phone, BookOpen, UserCog, LogOut, History, Mail, ChevronDown, X, RefreshCw, CheckSquare, ChevronLeft, Menu, Truck, Send, Beaker, Lock, Search } from 'lucide-react';
+import { BarChart2, Users, Heart, Package, FileText, ClipboardCheck, Map, TrendingUp, HelpCircle, Phone, BookOpen, UserCog, LogOut, History, Mail, ChevronDown, X, RefreshCw, CheckSquare, ChevronLeft, Menu, Truck, Send, Beaker, Lock, Search, MapPin } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 const Sidebar = ({ currentView, setCurrentView, isAdmin, onSignOut, userEmail, collapsed, setCollapsed, onOpenCI }) => {
@@ -128,6 +128,16 @@ const Sidebar = ({ currentView, setCurrentView, isAdmin, onSignOut, userEmail, c
                         >
                             <Users size={18} />
                             <span>Consulta Doador Nome</span>
+                        </button>
+                    )}
+
+                    {(isAdmin || isDoacoes || isSuporte) && (
+                        <button
+                            className={`sidebar-link ${currentView === 'consulta_endereco' ? 'active' : ''}`}
+                            onClick={() => setCurrentView('consulta_endereco')}
+                        >
+                            <MapPin size={18} />
+                            <span>Consulta por Endereço</span>
                         </button>
                     )}
 
