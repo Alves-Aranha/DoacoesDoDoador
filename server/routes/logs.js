@@ -3,10 +3,27 @@ import pool, { generateId } from '../db.js';
 
 const router = Router();
 
-router.get('/', async (_req, res) => {
+router.get('/', async (req, res) => {
   try {
-    const [rows] = await pool.execute(
-      'SELECT * FROM logs_sistema ORDER BY created_at DESC LIMIT 500'
+    const { startDate, endDate, limit = 5000 } = req.query;
+    let where = [];
+    let params = [];
+
+    if (startDate) {
+      where.push('created_at >= ?');
+      params.push(`${startDate} 00:00:00`);
+    }
+    if (endDate) {
+      where.push('created_at <= ?');
+      params.push(`${endDate} 23:59:59`);
+    }
+
+    const whereClause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const limitInt = parseInt(limit, 10) || 5000;
+
+    const [rows] = await pool.query(
+      `SELECT * FROM logs_sistema ${whereClause} ORDER BY created_at DESC LIMIT ${limitInt}`,
+      params
     );
     console.log(`GET /api/logs: ${rows.length} registros retornados`);
     res.json(rows);

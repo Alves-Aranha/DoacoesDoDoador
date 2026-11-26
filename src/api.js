@@ -236,14 +236,33 @@ export const api = {
 
   // Logs
   logs: {
-    list: async () => {
-      const { data, error } = await supabase
+    list: async (params = {}) => {
+      let q = supabase
         .from('logs_sistema')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(500);
+        .select('*', { count: 'exact' });
+
+      if (params.startDate) {
+        q = q.gte('created_at', `${params.startDate}T00:00:00`);
+      }
+      if (params.endDate) {
+        q = q.lte('created_at', `${params.endDate}T23:59:59.999Z`);
+      }
+
+      q = q.order('created_at', { ascending: false });
+
+      const limit = params.limit === 'all' || params.limit === 0 
+        ? 10000 
+        : parseInt(params.limit || 5000, 10);
+      
+      if (limit > 0) {
+        q = q.limit(limit);
+      }
+
+      const { data, count, error } = await q;
       if (error) throw error;
-      return data;
+      const result = data || [];
+      result.totalCount = count ?? result.length;
+      return result;
     },
     register: async (data) => {
       const { error } = await supabase.from('logs_sistema').insert(data);
