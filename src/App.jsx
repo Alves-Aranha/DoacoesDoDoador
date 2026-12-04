@@ -85,6 +85,7 @@ function App() {
     } else if (!user) {
       setShowSplash(false);
       splashShownOnce.current = false;
+      setCurrentView('dashboard');
     }
   }, [user]);
 
@@ -298,10 +299,20 @@ function App() {
                   <button
                       type="button"
                       className="btn-action btn-secondary"
-                      onClick={() => setCurrentView('dashboard')}
+                      onClick={() => {
+                        if (currentView === 'donor_form') {
+                          setCurrentView('dashboard');
+                        } else {
+                          if (currentView === 'donation_form' || currentView === 'alterar_doacoes') {
+                            setSelectedDonor(null);
+                          }
+                          setCurrentView('donor_form');
+                        }
+                      }}
+                      title={currentView === 'donor_form' ? 'Ir para o Menu Principal (Dashboard)' : 'Voltar para Cadastro de Doadores'}
                       style={{ padding: '6px 12px' }}
                   >
-                      <ArrowLeft size={16} /> Voltar
+                      <ArrowLeft size={16} /> {currentView === 'donor_form' ? 'Menu' : 'Voltar'}
                   </button>
                 )}
             {currentView === 'consulta_doador_nome' && (
